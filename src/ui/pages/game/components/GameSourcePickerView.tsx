@@ -1,5 +1,5 @@
 import { ResourceUploadDialog } from './ResourceUploadDialog';
-import { t, localizeLabel, localizeText } from '../../../shared/i18n/translate';
+import { localizeLabel, localizeText } from '../../../shared/i18n/translate';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePortalHost } from '../../../shared/portalHost';
@@ -8,7 +8,6 @@ import { GameGuideDialog } from './GameGuideDialog';
 import { parseRa2RelayUrl } from '../../../../games/ra2/networkTransport';
 import type { GameSource } from '../../../../games/source';
 import { useGameSourcePicker } from '../hooks/useGameSourcePicker';
-import { openGroupJoinDialog } from '../joinGroupDialog';
 import { Ra2Screen } from './ra2menu/Ra2Screen';
 import { Ra2MenuPanel } from './ra2menu/Ra2MenuPanel';
 import { Ra2MenuHeader } from './ra2menu/Ra2MenuHeader';
@@ -16,7 +15,6 @@ import { Ra2MenuNav } from './ra2menu/Ra2MenuNav';
 import { Ra2MenuButton } from './ra2menu/Ra2MenuButton';
 import './GameSourcePicker.css';
 import { Ra2LoadingView, Ra2MenuFooter } from './ra2menu/Ra2LoadingView';
-import { CONTACT_EMAIL } from '../branding';
 
 /** First screen uses the shared classic-console backdrop, command column, and footer. */
 export function GameSourcePickerView({ onSelected }: { onSelected(source: GameSource): void }) {
@@ -70,7 +68,6 @@ export function GameSourcePickerView({ onSelected }: { onSelected(source: GameSo
     if (props.busy || props.awaitingSelection) return;
     const previous = reportedError.current;
     reportedError.current = props.error;
-    // Errors already shown in the upload dialog must not open another dialog after dismissal.
     if (!resourcePickerOpen && props.error && props.error !== previous) setResourcePickerOpen(true);
   }, [props.busy, props.awaitingSelection, props.error, resourcePickerOpen]);
   const entries = state
@@ -90,29 +87,29 @@ export function GameSourcePickerView({ onSelected }: { onSelected(source: GameSo
       ]
     : [];
   const systemStatus = props.awaitingSelection
-    ? 'AWAITING INPUT'
+    ? 'ОЖИДАНИЕ ФАЙЛОВ'
     : props.busy
-      ? 'SCANNING'
+      ? 'ЗАГРУЗКА'
       : props.error
-        ? 'RESOURCE ERROR'
+        ? 'ОШИБКА РЕСУРСОВ'
         : props.hasResources
-          ? 'SELECT VERSION'
-          : 'STANDBY';
+          ? 'ВЫБОР ВЕРСИИ'
+          : 'ГОТОВ';
   return (
     <section className="game-folder-panel game-source-picker" aria-labelledby="source-picker-title">
       <input ref={props.moRef} type="file" accept=".zip,.rar,.7z" hidden onChange={props.moChanged} />
       <input ref={props.archiveRef} type="file" accept=".zip,.exe,.rar,.7z" hidden onChange={props.archiveChanged} />
-      <input ref={props.folderRef} type="file" {...{ webkitdirectory: '' }} hidden onChange={props.folderChanged} />
+      <input ref={props.folderRef} type="file" multiple hidden onChange={props.folderChanged} />
       {props.busy && !props.awaitingSelection && !resourcePickerOpen ? (
         <Ra2LoadingView
-          title={t('选择游戏资源')}
-          phase={t('正在加载资源')}
+          title="Выбор ресурсов игры"
+          phase="Загрузка файлов..."
           detail={localizeText(props.description)}
           progressLabel={
             props.progress
               ? props.progress.totalFiles === null
-                ? t('已解压 {0} 个文件', props.progress.completedFiles)
-                : t('已解压 {0}/{1} 个文件', props.progress.completedFiles, props.progress.totalFiles)
+                ? `Загружено файлов: ${props.progress.completedFiles}`
+                : `Загружено файлов: ${props.progress.completedFiles}/${props.progress.totalFiles}`
               : localizeText(props.description)
           }
           progress={
@@ -123,10 +120,10 @@ export function GameSourcePickerView({ onSelected }: { onSelected(source: GameSo
         <Ra2Screen>
           <Ra2MenuPanel>
             <h3 id="source-picker-title" className="source-home-title">
-              {t('选择游戏资源')}
+              Выбор ресурсов игры
             </h3>
             <Ra2MenuHeader>
-              <span className="status-terminal-label">SYSTEM STATUS</span>
+              <span className="status-terminal-label">СТАТУС СИСТЕМЫ</span>
               <span
                 className={`status-terminal-readout ${props.error ? 'error' : props.busy && !props.awaitingSelection ? 'scanning' : ''}`}
                 role="status"
@@ -137,39 +134,37 @@ export function GameSourcePickerView({ onSelected }: { onSelected(source: GameSo
               <span className="status-terminal-divider" aria-hidden="true" />
               <span className="status-terminal-detail">
                 {props.awaitingSelection
-                  ? 'SELECT LOCAL RESOURCE'
+                  ? 'ВЫБЕРИТЕ ФАЙЛЫ ИГРЫ'
                   : props.busy
                     ? localizeText(props.description)
                     : props.description
                       ? localizeText(props.description)
-                      : 'COMMAND LINK: LOCAL'}
+                      : 'x86toARM Lab: ANDROID'}
               </span>
             </Ra2MenuHeader>
-            <Ra2MenuNav label={t('游戏菜单')}>
+            <Ra2MenuNav label="Главное меню">
               <Ra2MenuButton data-monitor-action="upload-resources" onClick={() => setResourcePickerOpen(true)}>
-                {t('加载游戏')}
+                Загрузить игру
               </Ra2MenuButton>
               <Ra2MenuButton data-monitor-action="get-resources" onClick={() => setGuideOpen(true)}>
-                {t('获取游戏')}
+                О проекте
               </Ra2MenuButton>
-              <Ra2MenuButton onClick={() => setInformationOpen(true)}>{t('联机设置')}</Ra2MenuButton>
+              <Ra2MenuButton onClick={() => setInformationOpen(true)}>Сетевая игра</Ra2MenuButton>
               <span className="ra2-spacer" aria-hidden="true" />
-              <Ra2MenuButton data-monitor-action="open-group" onClick={openGroupJoinDialog}>
-                {t('微信群')}
-              </Ra2MenuButton>
               <a
                 className="ra2-menu-btn"
-                data-monitor-action="open-project-source"
-                href="https://github.com/ra2-games/ra2"
+                href="https://t.me/x86toarm_project"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <span className="ra2-menu-btn-label">GitHub</span>
+                <span className="ra2-menu-btn-label">x86toARM Lab</span>
               </a>
             </Ra2MenuNav>
             <div className="source-home-contact">
-              <span>{t('联系我们：')}</span>
-              <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+              <span>Порт для Android: </span>
+              <a href="https://t.me/x86toarm_project" target="_blank" rel="noopener noreferrer">
+                @x86toarm_project
+              </a>
             </div>
           </Ra2MenuPanel>
           <Ra2MenuFooter />
@@ -195,16 +190,16 @@ export function GameSourcePickerView({ onSelected }: { onSelected(source: GameSo
       {createPortal(
         <Modal
           open={informationOpen && !props.busy}
-          title={t('联机设置')}
+          title="Сетевая игра"
           className="source-settings-dialog game-folder-panel"
           onClose={() => setInformationOpen(false)}
         >
           <header className="source-settings-header">
-            <h2>{t('联机设置')}</h2>
+            <h2>Сетевая игра</h2>
             <button
               type="button"
               className="source-settings-close"
-              aria-label={t('关闭')}
+              aria-label="Закрыть"
               onClick={() => setInformationOpen(false)}
             >
               <span aria-hidden="true">×</span>
@@ -223,9 +218,9 @@ export function GameSourcePickerView({ onSelected }: { onSelected(source: GameSo
                   onChange={(event) => toggleNetwork(event.currentTarget.checked)}
                 />
                 <span className="network-toggle-led" aria-hidden="true"></span>
-                {t('联机')}
+                Включить сеть
               </label>
-              <span className="network-toggle-hint">{t('与好友同房对战')}</span>
+              <span className="network-toggle-hint">Игра по сети с друзьями</span>
             </div>
             <div className="manifest-checklist" hidden={!state}>
               {entries.map((entry) => (
@@ -234,15 +229,15 @@ export function GameSourcePickerView({ onSelected }: { onSelected(source: GameSo
                   className={`manifest-line ${entry.ok ? 'ok' : 'missing'}${entry.optional ? ' optional' : ''}`}
                 >
                   {entry.ok ? '✓' : '✗'} {entry.name} — {localizeLabel(entry.note)}
-                  {entry.optional && !entry.ok ? t('（可选，不影响启动）') : ''}
+                  {entry.optional && !entry.ok ? ' (необязательно)' : ''}
                 </div>
               ))}
-              {state?.complete && <div className="manifest-line ok">{t('必需文件已集齐，正在启动…')}</div>}
+              {state?.complete && <div className="manifest-line ok">Все нужные файлы готовы, запускаем…</div>}
             </div>
             {networkEnabled && (
               <div className="network-settings">
                 <div className="relay-settings">
-                  <label htmlFor="relay-address">{t('联机 relay 地址（可选）')}</label>
+                  <label htmlFor="relay-address">Адрес relay-сервера (необязательно)</label>
                   <input
                     id="relay-address"
                     type="text"
@@ -255,9 +250,9 @@ export function GameSourcePickerView({ onSelected }: { onSelected(source: GameSo
                     aria-describedby="relay-address-help"
                     onChange={(event) => updateRelay(event.currentTarget.value)}
                   />
-                  <small id="relay-address-help">{t('留空使用默认服务器；所有玩家填写同一地址即可同房。')}</small>
+                  <small id="relay-address-help">Оставьте пустым для сервера по умолчанию; все игроки должны указать один адрес.</small>
                   <small className="relay-tech-note">
-                    {t('只需主机与端口，默认房间 /ra2；内网 IP 使用 WS，其他地址使用 WSS。')}
+                    Укажите хост и порт; для локальной сети используется WS, для остальных — WSS.
                   </small>
                   {relayError && <p role="alert">{localizeText(relayError)}</p>}
                 </div>
