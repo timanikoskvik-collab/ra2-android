@@ -269,7 +269,7 @@ export function createGameSourcePicker(resolve: (source: GameSource) => void) {
       // Read only manifest-required files; match basenames at any depth.
       const wanted = presentNames(ARCHIVE_WANTED_NAMES);
       const wantedDirs = [...wanted].filter((name) => name.endsWith('/'));
-      const extracted = new Map<string, Uint8Array>();
+      const extracted = new Map<string, Uint8Array | Blob>();
       const archives: File[] = [];
       const readBytes = async (file: File): Promise<Uint8Array> => new Uint8Array(await file.arrayBuffer());
       const relative = (file: File) =>
@@ -280,7 +280,12 @@ export function createGameSourcePicker(resolve: (source: GameSource) => void) {
       };
       // Root installation files dominate editor/client copies, independent of FileList order.
       const selected = selectImportPaths(files, relative, keyOf);
-      for (const [name, file] of selected) extracted.set(name, await readBytes(file));
+      let count = 0;
+      for (const [name, file] of selected) {
+        extracted.set(name, file);
+        count++;
+        if (count % 10 === 0) onStatus(`Подготовка файлов: ${count}/${selected.size}`);
+      }
       for (const file of files)
         if (keyOf(relative(file)) === null && /\.(zip|rar|7z|exe)$/i.test(file.name)) archives.push(file);
       // Also recursively extract archives such as installers found inside directories, using the same 7z-wasm Worker;
@@ -300,8 +305,8 @@ export function createGameSourcePicker(resolve: (source: GameSource) => void) {
           console.warn(t('[游戏文件] 目录内归档无法解析，跳过'), archive.name, error);
         }
       }
-      onStatus(t('目录读取完成：{0} 个所需文件。', extracted.size));
-      return new SessionGameFileProvider(t('本地目录'), extracted);
+      onStatus(`Папка прочитана: ${extracted.size} нужных файлов.`);
+      return new ImportedResourceFileProvider({ label: 'Локальная папка', files: extracted });
     })();
   return {
     ...store,
